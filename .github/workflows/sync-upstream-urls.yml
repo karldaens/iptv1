@@ -1,0 +1,56 @@
+name: 'Sync upstream urls.txt'
+
+# 每小时拉一次上游 CCSH/IPTV 的 assets/urls.txt，
+# 把上游新增的源并进本库的 assets/urls.txt（只加不减），
+# 有变化就自动提交。手动也可以在 Actions 页点 Run workflow。
+on:
+  schedule:
+    - cron: '0 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch upstream urls.txt and merge
+        run: |
+          python3 - <<'EOF'
+          import urllib.request, sys
+          UPSTREAM = "https://raw.githubusercontent.com/CCSH/IPTV/main/assets/urls.txt"
+          LOCAL = "assets/urls.txt"
+          try:
+              with urllib.request.urlopen(UPSTREAM, timeout=30) as r:
+                  upstream = r.read().decode("utf-8").splitlines()
+          except Exception as e:
+              print(f"fetch upstream failed: {e}")
+              sys.exit(0)
+          with open(LOCAL, encoding="utf-8") as f:
+              local = f.read().splitlines()
+          seen = set(local)
+          added = [u for u in upstream if u.strip() and u not in seen]
+          if not added:
+              print("no new upstream urls")
+              sys.exit(0)
+          with open(LOCAL, "a", encoding="utf-8") as f:
+              for u in added:
+                  f.write(u + "\n")
+          print(f"added {len(added)} urls")
+          EOF
+
+      - name: Commit and push if changed
+        run: |
+          if git diff --quiet -- assets/urls.txt; then
+            echo "no change"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add assets/urls.txt
+          git commit -m "Sync urls.txt from upstream CCSH/IPTV"
+          git push
