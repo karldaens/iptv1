@@ -5,7 +5,7 @@ name: 'Sync upstream urls.txt'
 # 有变化就自动提交。手动也可以在 Actions 页点 Run workflow。
 on:
   schedule:
-    - cron: '0 * * * *'
+    - cron: '17 * * * *'
   workflow_dispatch:
 
 permissions:
