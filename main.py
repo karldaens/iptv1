@@ -87,7 +87,7 @@ def load_blacklist(blacklist_auto_path: str, blacklist_manual_path: str) -> set:
         urls = []
         for line in lines:
             if "," in line:
-                url = line.split(',')[1].strip()
+                url = line.split(',', 1)[1].strip()
                 if url:
                     urls.append(url)
         return urls
