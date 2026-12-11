@@ -34,6 +34,7 @@ def get_project_dirs() -> dict:
         "whitelist_respotime": os.path.join(root_dir, "assets/whitelist-blacklist/whitelist_respotime.txt"),
         "blacklist_manual": os.path.join(root_dir, "assets/whitelist-blacklist/blacklist_manual.txt"),
         "whitelist_manual": os.path.join(root_dir, "assets/whitelist-blacklist/whitelist_manual.txt"),
+        "pending": os.path.join(root_dir, "assets/whitelist-blacklist/pending.txt"),
         "corrections_name": os.path.join(root_dir, "assets/corrections_name.txt"),
         "urls": os.path.join(root_dir, "assets/urls.txt"),
         "main_channel": os.path.join(root_dir, "主频道"),
@@ -95,6 +96,22 @@ def load_blacklist(blacklist_auto_path: str, blacklist_manual_path: str) -> set:
     combined = set(auto_urls + manual_urls)
     print(f"[INFO] 合并黑名单URL数: {len(combined)}")
     return combined
+
+
+def load_pending(pending_path: str) -> set:
+    # 待定文件格式: 原因,台名,地址（地址本身可能含逗号）
+    urls = set()
+    for line in read_txt(pending_path):
+        if not line or "#genre#" in line or "://" not in line:
+            continue
+        parts = line.split(",", 2)
+        if len(parts) < 3:
+            continue
+        url = parts[2].strip()
+        if url and "://" in url:
+            urls.add(url)
+    print(f"[INFO] 待定URL数: {len(urls)}")
+    return urls
 
 def load_corrections(corrections_path: str) -> dict:
     corrections = {}
@@ -193,10 +210,11 @@ def load_channel_dictionaries(main_dir: str, local_dir: str) -> tuple[dict, dict
 
 # ===================== 频道分类核心 =====================
 class ChannelClassifier:
-    def __init__(self, main_dict: dict, local_dict: dict, blacklist: set):
+    def __init__(self, main_dict: dict, local_dict: dict, blacklist: set, pending: set = None):
         self.main_dict = main_dict
         self.local_dict = local_dict
         self.blacklist = blacklist
+        self.pending = pending or set()
         self.channel_data = {}
         self.other_lines = []
         self.other_urls = set()
@@ -232,14 +250,14 @@ class ChannelClassifier:
         self.single_chn_count[channel_name] = self.single_chn_count.get(channel_name, 0) + 1
 
     def add_other_line(self, line: str, url: str):
-        if url not in self.other_urls and url not in self.blacklist:
+        if url not in self.other_urls and url not in self.blacklist and url not in self.pending:
             self.other_urls.add(url)
             self.other_lines.append(line)
 
     # === 全局单频道限流 ===
     def classify(self, channel_name: str, channel_url: str, line: str):
-        # 先判断：黑名单/空URL → 跳过；单频道达上限 → 跳过
-        if channel_url in self.blacklist or not channel_url or self.is_single_chn_limit(channel_name):
+        # 先判断：黑名单/待定/空URL → 跳过；单频道达上限 → 跳过
+        if channel_url in self.blacklist or channel_url in self.pending or not channel_url or self.is_single_chn_limit(channel_name):
             return
         # 原有分类逻辑不变
         for chn_type, chn_names in self.main_dict.items():
@@ -415,9 +433,10 @@ if __name__ == "__main__":
     dirs = get_project_dirs()
     
     blacklist = load_blacklist(dirs["blacklist_auto"], dirs["blacklist_manual"])
+    pending = load_pending(dirs["pending"])
     corrections = load_corrections(dirs["corrections_name"])
     main_dict, local_dict = load_channel_dictionaries(dirs["main_channel"], dirs["local_channel"])
-    classifier = ChannelClassifier(main_dict, local_dict, blacklist)
+    classifier = ChannelClassifier(main_dict, local_dict, blacklist, pending)
 
     print(f"[PROCESS] 处理手动白名单")
     whitelist_manual = read_txt(dirs["whitelist_manual"])
