@@ -131,3 +131,7 @@ https://raw.githubusercontent.com/liuchuang0321/myIPTV/main/ipv6.m3u
 https://raw.githubusercontent.com/suxuang/myIPTV/refs/heads/main/%E6%A6%B4%E8%8A%92%E7%94%B5%E8%A7%86.txt
 https://raw.githubusercontent.com/wwb521/live/main/tv.m3u
 https://raw.githubusercontent.com/zbefine/iptv/main/iptv.m3u
+https://pan.vma.cc/down.php/f83b92a24d61858666f13c5db938a292.txt
+https://zb.7778.uk/
+http://47.120.41.246:8025/vip/jar/zb.php
+https://zb.7778.uk/starlink.m3u
